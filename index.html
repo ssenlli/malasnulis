@@ -124,6 +124,10 @@ a.kopibtn:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
 .chap button.on{background:var(--hl);color:#14161f}.chap button.on b{color:#14161f}
 @media (max-width:640px){.tuto{grid-template-columns:1fr}.tvid{max-width:320px;margin:0 auto;width:100%}}
 @media print{.tuto{display:none!important}}
+.sample{box-shadow:6px 6px 0 var(--hl)}.sample h2{margin-top:0}.sample p{margin:0 0 .8rem}
+button.lk{background:none;border:0;padding:0;color:var(--ac);text-decoration:underline;font:inherit;font-weight:600;box-shadow:none}
+button.lk:hover{transform:none;box-shadow:none}
+@media print{.sample{display:none!important}}
 button.warn{background:#ff9a90;color:#14161f}
 .prog{display:flex;align-items:center;gap:12px;margin:0 0 12px;font:500 .78rem var(--f3);letter-spacing:.04em;text-transform:uppercase}
 .bar{flex:1;height:14px;min-width:80px;border:2px solid var(--tx);border-radius:3px;background:var(--card);overflow:hidden}
@@ -164,6 +168,12 @@ button.ok{background:#8ee0b0;color:#14161f}
 </div>
 
 <section id="p1">
+<div class="card sample" id="sampleCard">
+<h2>Malas mengisi lembar? Pakai tulisan contoh</h2>
+<p>Kamu tidak harus menulis sendiri. Pembuat web ini mengizinkan hurufnya dipakai sebagai contoh, jadi kamu bisa langsung menyusun teks di kertas folio, lengkap dengan garis bawah dan stabilo. Hasilnya akan memakai tulisan pembuat web, bukan tulisanmu. Kalau kamu sudah mengisi hurufmu sendiri, hurufmu tidak terhapus.</p>
+<div class="row"><button class="p" id="pakaiContoh">Pakai tulisan contoh</button><button id="pakaiSendiri">Pakai tulisanku sendiri</button></div>
+<p class="msg" id="msgS"></p>
+</div>
 <div class="card">
 <div class="prog"><div class="bar" role="presentation"><i id="bari"></i></div><span id="progt" aria-live="polite"></span></div>
 <div class="row" id="grp"></div>
@@ -216,6 +226,7 @@ button.ok{background:#8ee0b0;color:#14161f}
 <section id="p3" class="hid">
 <div class="card nop">
 <h2>Langkah 1: Cetak lembar tulis</h2>
+<p class="msg">Malas mengisi lembar? <button type="button" class="lk" id="keContoh">Pakai tulisan contoh saja</button></p>
 <p>Lembar ini berisi kotak untuk tiap huruf, angka, dan tanda baca. Tiap karakter punya 5 kotak untuk 5 variasi. Totalnya <span id="np"></span> lembar A4.</p>
 <button class="p" id="bl">Buat lembar dan unduh PDF</button>
 <button id="dlimg">Unduh sebagai gambar</button>
@@ -249,6 +260,7 @@ button.ok{background:#8ee0b0;color:#14161f}
 <label>Warna tinta<input type="color" id="warna" value="#16161e"></label>
 <label>Warna stabilo<select id="wstab"><option value="255,226,40">Kuning</option><option value="140,235,110">Hijau</option><option value="255,150,200">Pink</option></select></label>
 <label>Tingkat variasi<input type="range" id="variasi" min="0" max="100" value="60"></label>
+<label>Sumber huruf<select id="sumber"><option value="sendiri">Tulisanku</option><option value="contoh">Tulisan contoh</option></select></label>
 <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="efek" checked> Efek tinta pulpen dan hasil scan</label>
 </div>
 <button class="p" id="buat">Buat tulisan</button>
@@ -320,13 +332,14 @@ async function getG(v,color){const k=color+v.u;if(tc[k])return tc[k];const im=ne
 
 $('buat').onclick=async()=>{
 const text=$('teks').value;
-if(!Object.keys(G).length){say('msg2','Belum ada huruf yang kamu tulis. Mulai dari tab "1. Tulis huruf".','er');return}
+if(MODE==='contoh'){try{await muatContoh()}catch(e){say('msg2','Tulisan contoh tidak bisa dimuat. Pastikan berkas contoh-tulisan.json ikut diunggah bersama index.html.','er');return}}
+if(!Object.keys(src()).length){say('msg2','Belum ada huruf. Tulis hurufmu di tab 1a atau 1b, atau pakai tulisan contoh.','er');return}
 if(!text.trim()){say('msg2','Isi teksnya dulu.','er');return}
 say('msg2','Sedang membuat...');await prepS();
 const xh=+$('ukuran').value,kertas=$('kertas').value,ls=kertas==='folio'?26.6:+$('jarak').value,vr=$('variasi').value/100,color=$('warna').value;
 const fol=kertas==='folio',efek=$('efek').checked,s0=(fol?xh*.8:xh)/60,W=794,H=fol?1218:1123,L=fol?46:78,R=W-30,T=fol?137:90,B=fol?1160:H-50,miss=new Set(),last={},GP=[-.2,-.09,.12,.3][+$('rapat').value],SP=[.5,.7,.9,1.1][+$('rapat').value];ST.xp=60*s0;ST.color=color;ST.hc=$('wstab').value;ST.efek=efek;
 async function mk(ch){
-const vs=G[ch];const sc=s0*(1+(Math.random()-.5)*.2*vr);let g=null,w;
+const vs=src()[ch];const sc=s0*(1+(Math.random()-.5)*.2*vr);let g=null,w;
 if(vs&&vs.length){let i=Math.floor(Math.random()*vs.length);if(vs.length>1&&i===last[ch])i=(i+1+Math.floor(Math.random()*(vs.length-1)))%vs.length;last[ch]=i;g=await getG(vs[i],color);w=g.width*sc}
 else{miss.add(ch);w=xh*.6}
 return{ch,g,w,sc,dy:(Math.random()-.5)*3.4*vr,rot:(Math.random()-.5)*.17*vr,gap:xh*GP*(1+(Math.random()-.5)*.9*vr)+(ch==='r'?-xh*.2:0),pre:ch==='j'?-xh*.45:ch==='y'?-xh*.2:0};
@@ -536,6 +549,15 @@ for(const ch of Object.keys(G)){for(const v of G[ch]){const im=new Image();im.sr
 const c=document.createElement('canvas');c.width=im.naturalWidth||v.w;c.height=300;c.getContext('2d').drawImage(im,0,0);
 const r=normG(c,ch);v.u=r.u;v.w=r.w;n++}}
 simpanData();all();say('stat',n+' variasi huruf dirapikan.','ok')};
+let MODE='sendiri',SAMPLE=null;try{MODE=localStorage.getItem('tt3')==='contoh'?'contoh':'sendiri'}catch(e){}
+async function muatContoh(){if(SAMPLE)return SAMPLE;const r=await fetch('contoh-tulisan.json');if(!r.ok)throw new Error('tidak ditemukan');SAMPLE=await r.json();return SAMPLE}
+function src(){return MODE==='contoh'&&SAMPLE?SAMPLE:G}
+function setMode(m){MODE=m;try{localStorage.setItem('tt3',m)}catch(e){}$('sumber').value=m;say('msgS',m==='contoh'?'Memakai tulisan contoh. Silakan susun teksmu di tab 2.':'Memakai tulisanmu sendiri.','ok')}
+$('pakaiContoh').onclick=async()=>{say('msgS','Memuat tulisan contoh...');try{await muatContoh();setMode('contoh');tab(2)}catch(e){say('msgS','Tulisan contoh tidak bisa dimuat. Pastikan berkas contoh-tulisan.json ikut diunggah bersama index.html.','er')}};
+$('pakaiSendiri').onclick=()=>setMode('sendiri');
+$('sumber').onchange=()=>setMode($('sumber').value);
+$('keContoh').onclick=()=>{tab(1);$('sampleCard').scrollIntoView({behavior:'smooth',block:'start'})};
+$('sumber').value=MODE;
 const tv=$('tvid'),chs=[...document.querySelectorAll('.chap button')];
 function goVid(t){const run=()=>{tv.currentTime=t;tv.play().catch(()=>{})};if(tv.readyState===0){tv.preload='auto';tv.addEventListener('loadedmetadata',run,{once:true});tv.load()}else run()}
 chs.forEach(b=>b.onclick=()=>goVid(+b.dataset.t));
